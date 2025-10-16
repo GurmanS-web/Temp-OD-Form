@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Authorized Temporary Overdraft Form</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+      color: #003366;
+    }
+
+    .form-container {
+      background: linear-gradient(to bottom right, #ffffff, #e9eff5);
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      max-width: 800px;
+      margin: auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    header img {
+      height: 60px;
+      margin-right: 20px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 0;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: 600;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    .repayment-dates input {
+      margin-bottom: 6px;
+    }
+
+    .btn {
+      margin-top: 20px;
+      padding: 10px 16px;
+      font-size: 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background-color: #003366;
+      color: white;
+    }
+
+    .calculator-floating {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 260px;
+      background: white;
+      padding: 16px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container" id="formContent">
+    <header>
+      <img src="https://www.mediancu.mb.ca/assets/img/logos/Updated%20Header%20Logo%20with%20symbols.png" alt="Me-Dian Logo">
+      <h1>Authorized Temporary Overdraft Form</h1>
+    </header>
+
+    <form id="odForm">
+      <label>Requested Limit ($)</label>
+      <input type="number" id="RequestedLimit" oninput="updateODLimit()">
+
+      <label>Existing Limit ($)</label>
+      <input type="number" id="ExistingLimit" oninput="updateODLimit()">
+
+      <label>New OD Limit ($)</label>
+      <input type="number" id="NewODLimit" readonly style="background-color:#e9ecef;">
+
+      <label>APR Interest Rate</label>
+      <input type="text" value="21%" readonly>
+
+      <label>Repayment Dates</label>
+      <div class="repayment-dates" id="repaymentDates">
+        <input type="date" name="RepaymentDate[]">
+      </div>
+      <button type="button" onclick="addRepaymentDate()">+ Add Another Date</button>
+
+      <label>Permanent OD to remain ($)</label>
+      <input type="number" id="PermanentOD">
+
+      <label>Purpose/Comments</label>
+      <textarea id="PurposeComments" rows="3"></textarea>
+
+      <label>Member # / Account</label>
+      <input type="text" id="MemberAccount">
+
+      <label>Member Name</label>
+      <input type="text" id="MemberName">
+
+      <label>Verbal Consent</label>
+      <input type="text" id="VerbalConsent">
+
+      <label>Date of Consent</label>
+      <input type="date" id="ConsentDate">
+
+      <label>Approved By (Name & Title)</label>
+      <input type="text" id="ApprovedBy">
+
+      <label>Signature</label>
+      <input type="text" id="Signature">
+
+      <button type="button" class="btn" id="generateBtn" onclick="generatePDF()">Generate PDF</button>
+    </form>
+  </div>
+
+  <div class="calculator-floating" id="calculator">
+    <h3>Biweekly Pay Calculator</h3>
+    <label>Biweekly Pay ($)</label>
+    <input type="number" id="biweeklyPay" oninput="calculateValues()">
+    <p><strong>Approved OD Limit (75%):</strong> <span id="odLimit">$0.00</span></p>
+    <p><strong>Payment Amount (⅓):</strong> <span id="paymentAmount">$0.00</span></p>
+    <p><strong>Monthly Pay:</strong> <span id="monthlyPay">$0.00</span></p>
+    <p><strong>Annual Pay:</strong> <span id="annualPay">$0.00</span></p>
+  </div>
+
+ <script>
+  function addRepaymentDate() {
+    const container = document.getElementById('repaymentDates');
+    const input = document.createElement('input');
+    input.type = 'date';
+    input.name = 'RepaymentDate[]';
+    container.appendChild(input);
+  }
+
+  function updateODLimit() {
+    const requested = parseFloat(document.getElementById('RequestedLimit').value) || 0;
+    const existing = parseFloat(document.getElementById('ExistingLimit').value) || 0;
+    document.getElementById('NewODLimit').value = (requested + existing).toFixed(2);
+  }
+
+  function calculateValues() {
+    const biweekly = parseFloat(document.getElementById('biweeklyPay').value) || 0;
+    const odLimit = biweekly * 0.75;
+    const payment = odLimit / 3;
+    const monthly = (biweekly * 26) / 12;
+    const annual = biweekly * 26;
+
+    document.getElementById('odLimit').textContent = `$${odLimit.toFixed(2)}`;
+    document.getElementById('paymentAmount').textContent = `$${payment.toFixed(2)}`;
+    document.getElementById('monthlyPay').textContent = `$${monthly.toFixed(2)}`;
+    document.getElementById('annualPay').textContent = `$${annual.toFixed(2)}`;
+  }
+
+  async function generatePDF() {
+    const { jsPDF } = window.jspdf;
+
+    const formClone = document.querySelector('.form-container').cloneNode(true);
+    const calcClone = document.querySelector('#calculator').cloneNode(true);
+
+    // Remove buttons
+    formClone.querySelectorAll('button').forEach(btn => btn.remove());
+    calcClone.querySelectorAll('button').forEach(btn => btn.remove());
+
+    // Replace inputs and textareas with styled divs
+    [...formClone.querySelectorAll('input'), ...formClone.querySelectorAll('textarea')].forEach(el => {
+      if (el.type !== 'button') {
+        const value = el.value || '';
+        const textDiv = document.createElement('div');
+        textDiv.textContent = value;
+        textDiv.style.padding = '10px';
+        textDiv.style.border = '1px solid #ccc';
+        textDiv.style.borderRadius = '6px';
+        textDiv.style.background = '#f8f9fa';
+        textDiv.style.marginTop = '4px';
+        textDiv.style.fontSize = '14px';
+        el.replaceWith(textDiv);
+      }
+    });
+
+    // Replace calculator inputs
+    calcClone.querySelectorAll('input').forEach(el => {
+      const value = el.value || '';
+      const textDiv = document.createElement('div');
+      textDiv.textContent = value;
+      textDiv.style.padding = '8px';
+      textDiv.style.border = '1px solid #ccc';
+      textDiv.style.borderRadius = '6px';
+      textDiv.style.background = '#f8f9fa';
+      textDiv.style.marginBottom = '10px';
+      textDiv.style.fontSize = '13px';
+      el.replaceWith(textDiv);
+    });
+
+    // Style calculator for inline display
+    calcClone.style.position = 'static';
+    calcClone.style.width = '100%';
+    calcClone.style.marginTop = '30px';
+
+    // Create off-screen wrapper
+    const wrapper = document.createElement('div');
+    wrapper.style.position = 'absolute';
+    wrapper.style.top = '-9999px';
+    wrapper.style.left = '0';
+    wrapper.style.width = '800px';
+    wrapper.style.background = '#fff';
+    wrapper.style.padding = '20px';
+    wrapper.style.boxSizing = 'border-box';
+    wrapper.appendChild(formClone);
+    wrapper.appendChild(calcClone);
+    document.body.appendChild(wrapper);
+
+    // Wait for layout
+    await new Promise(resolve => setTimeout(resolve, 100));
+
+    // Capture canvas
+    const canvas = await html2canvas(wrapper, {
+      scale: 2,
+      useCORS: true,
+      scrollY: -window.scrollY,
+      windowWidth: wrapper.scrollWidth,
+      windowHeight: wrapper.scrollHeight
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('p', 'pt', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    // Calculate scaled dimensions to fit one page
+    const imgRatio = canvas.width / canvas.height;
+    let targetWidth = pageWidth;
+    let targetHeight = pageWidth / imgRatio;
+
+    // If height exceeds page, scale down proportionally
+    if (targetHeight > pageHeight) {
+      targetHeight = pageHeight;
+      targetWidth = pageHeight * imgRatio;
+    }
+
+    const xOffset = (pageWidth - targetWidth) / 2;
+    const yOffset = (pageHeight - targetHeight) / 2;
+
+    pdf.addImage(imgData, 'PNG', xOffset, yOffset, targetWidth, targetHeight);
+    pdf.save("Authorized_Temporary_Overdraft_Form.pdf");
+
+    // Clean up
+    document.body.removeChild(wrapper);
+  }
+</script>
+</body>
+</html>
